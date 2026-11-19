@@ -109,7 +109,7 @@ That file is gitignored. Change the vault path to the item you actually created.
 
 ## Install
 
-Install [uv](https://docs.astral.sh/uv/) so `uvx` is on your `PATH`. Replace `<REPO_URL>` with the https git URL of this project, for example `https://github.com/<owner>/zoom-reports-mcp.git`.
+Install [uv](https://docs.astral.sh/uv/) so `uvx` is on your `PATH`. Install this project from `git+https://github.com/Pathos-Global-Management/zoom-reports-mcp.git`.
 
 ### Claude Code
 
@@ -120,7 +120,7 @@ claude mcp add zoom-reports \
   --env ZOOM_ACCOUNT_ID=... \
   --env ZOOM_CLIENT_ID=... \
   --env ZOOM_CLIENT_SECRET=... \
-  -- uvx --from git+<REPO_URL> zoom-reports-mcp
+  -- uvx --from git+https://github.com/Pathos-Global-Management/zoom-reports-mcp.git zoom-reports-mcp
 ```
 
 That command stores the environment on the MCP server entry. The JSON below is the better default: Claude launches `op run`, and 1Password fills the variables each time. Claude Code and Claude Desktop both accept this `mcpServers` block.
@@ -141,7 +141,7 @@ Put this in `claude_desktop_config.json`. `op run` resolves the `op://` values a
         "--",
         "uvx",
         "--from",
-        "git+<REPO_URL>",
+        "git+https://github.com/Pathos-Global-Management/zoom-reports-mcp.git",
         "zoom-reports-mcp"
       ]
     }
@@ -158,7 +158,7 @@ With no command, `zoom-reports-mcp` is the MCP server. It will look idle. That i
 This fetches one token and one participant report, then prints a redacted summary. Names and emails are masked. The token is not printed.
 
 ```bash
-op run --env-file=zoom-reports.env -- uvx --from git+<REPO_URL> zoom-reports-mcp --selftest 81234567890
+op run --env-file=zoom-reports.env -- uvx --from git+https://github.com/Pathos-Global-Management/zoom-reports-mcp.git zoom-reports-mcp --selftest 81234567890
 ```
 
 From a checkout:

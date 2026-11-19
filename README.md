@@ -89,23 +89,13 @@ Use a Server-to-Server OAuth app on your Zoom account. Do this once, as an admin
 | View meeting reports for a user | `report:read:user:admin` | `list_user_meetings` and `show_rate_summary` |
 
 5. Do not add any scope that can create or change Zoom data. Activate the app.
-6. Copy the Account ID, Client ID, and Client Secret into 1Password. They are the three environment variables below.
+6. Copy the Account ID, Client ID, and Client Secret into your secrets manager. They are the three environment variables below.
 
 The legacy scope `report:read:admin` also satisfies both report calls, if an older app already has it.
 
-## Keep the secrets in 1Password
+## Keep the secrets safe
 
-Do not paste the client secret into a shell profile or into Claude's config as plain text. Store the three values in a 1Password item and refer to them with `op://` references. `op run` replaces those references in the environment of the program it launches. The secret stays out of the file you commit and out of the process list of the parent app.
-
-`zoom-reports.env` (references only):
-
-```bash
-ZOOM_ACCOUNT_ID=op://<vault>/<item>/account_id
-ZOOM_CLIENT_ID=op://<vault>/<item>/client_id
-ZOOM_CLIENT_SECRET=op://<vault>/<item>/credential
-```
-
-That file is gitignored. Change the vault path to the item you actually created.
+Do not commit the client secret or paste it into a shell profile as plain text. Keep the three values in a secrets manager and inject them as environment variables when the server starts (most secrets managers have a CLI that can run a command with secrets injected).
 
 ## Install
 
@@ -113,7 +103,7 @@ Install [uv](https://docs.astral.sh/uv/) so `uvx` is on your `PATH`. Install thi
 
 ### Claude Code
 
-Copy-paste form. Replace the three dots with values from 1Password (`op read 'op://<vault>/<item>/credential'`), not with a secret committed anywhere:
+Copy-paste form. Replace the three dots with your values; never commit them anywhere:
 
 ```bash
 claude mcp add zoom-reports \
@@ -123,27 +113,27 @@ claude mcp add zoom-reports \
   -- uvx --from git+https://github.com/Pathos-Global-Management/zoom-reports-mcp.git zoom-reports-mcp
 ```
 
-That command stores the environment on the MCP server entry. The JSON below is the better default: Claude launches `op run`, and 1Password fills the variables each time. Claude Code and Claude Desktop both accept this `mcpServers` block.
+That command stores the environment on the MCP server entry in your local Claude config.
 
 ### Claude Desktop
 
-Put this in `claude_desktop_config.json`. `op run` resolves the `op://` values and then execs `uvx`. The JSON itself has no secrets.
+Put this in `claude_desktop_config.json`:
 
 ```json
 {
   "mcpServers": {
     "zoom-reports": {
-      "command": "op",
+      "command": "uvx",
       "args": [
-        "run",
-        "--env-file",
-        "/Users/you/.config/zoom-reports.env",
-        "--",
-        "uvx",
         "--from",
         "git+https://github.com/Pathos-Global-Management/zoom-reports-mcp.git",
         "zoom-reports-mcp"
-      ]
+      ],
+      "env": {
+        "ZOOM_ACCOUNT_ID": "...",
+        "ZOOM_CLIENT_ID": "...",
+        "ZOOM_CLIENT_SECRET": "..."
+      }
     }
   }
 }
@@ -155,16 +145,16 @@ With no command, `zoom-reports-mcp` is the MCP server. It will look idle. That i
 
 ## Smoke test
 
-This fetches one token and one participant report, then prints a redacted summary. Names and emails are masked. The token is not printed.
+With the three environment variables set, this fetches one token and one participant report, then prints a redacted summary. Names and emails are masked. The token is not printed.
 
 ```bash
-op run --env-file=zoom-reports.env -- uvx --from git+https://github.com/Pathos-Global-Management/zoom-reports-mcp.git zoom-reports-mcp --selftest 81234567890
+uvx --from git+https://github.com/Pathos-Global-Management/zoom-reports-mcp.git zoom-reports-mcp --selftest 81234567890
 ```
 
 From a checkout:
 
 ```bash
-op run --env-file=zoom-reports.env -- uv run zoom-reports-mcp --selftest 81234567890
+uv run zoom-reports-mcp --selftest 81234567890
 ```
 
 A good run looks like this:

@@ -25,14 +25,21 @@ def test_manifest_declares_zoom_credentials_and_uv_runtime():
     assert (ROOT / "icon.png").is_file()
 
 
+def _paths_checked_for_secrets_manager_names() -> list[Path]:
+    paths = [ROOT / "README.md", ROOT / "manifest.json"]
+    docs = ROOT / "docs"
+    if docs.is_dir():
+        paths.extend(sorted(docs.glob("*.md")))
+    workflow = ROOT / ".github/workflows/release-mcpb.yml"
+    if workflow.is_file():
+        paths.append(workflow)
+    return paths
+
+
 def test_docs_do_not_name_a_specific_secrets_manager():
     text = "\n".join(
         path.read_text(encoding="utf-8")
-        for path in (
-            ROOT / "README.md",
-            ROOT / "manifest.json",
-            ROOT / ".github/workflows/release-mcpb.yml",
-        )
+        for path in _paths_checked_for_secrets_manager_names()
     )
     lowered = text.lower()
     assert "1password" not in lowered

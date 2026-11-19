@@ -76,7 +76,7 @@ meeting_id,host_email,prospect_email,deal_id
 
 ## Zoom app setup
 
-Use a Server-to-Server OAuth app on your Zoom account. Do this once, as an admin.
+Use a Server-to-Server OAuth app on your Zoom account. Do this once, as an admin. A full walkthrough is in [docs/zoom-admin-setup.md](docs/zoom-admin-setup.md).
 
 1. Create a dedicated Zoom user for this prototype, not a person's login. Something like `zoom-reports@example.com`.
 2. Create a custom role that can **view reports only**. Do not grant meeting admin, user admin, or recording admin. Assign that role to the dedicated user.
@@ -98,6 +98,8 @@ The legacy scope `report:read:admin` also satisfies both report calls, if an old
 Do not commit the client secret or paste it into a shell profile as plain text. Keep the three values in a secrets manager and inject them as environment variables when you start the server from a terminal. Claude Desktop stores the client secret in the operating system keychain when you install the extension.
 
 ## Install
+
+For update and uninstall steps, and a little more detail, see [docs/install.md](docs/install.md).
 
 ### Claude Desktop
 
@@ -183,6 +185,12 @@ make mcpb
 `uv run zoom-reports-mcp` starts the stdio server. `uv run pytest` runs the unit tests and the Gherkin acceptance specs in `tests/acceptance/features/`. HTTP is mocked. Nothing in the test suite calls Zoom.
 
 There are no live credentials in this prototype. Do not point the tests at a real account. Use `--selftest` yourself when you want one real read.
+
+## Documentation
+
+- [Zoom admin setup](docs/zoom-admin-setup.md) — create the service user, custom role and Server-to-Server app
+- [Install](docs/install.md) — Claude Desktop, Claude Code, the CSV command, and how to update or uninstall
+- [Releasing](docs/releasing.md) — for maintainers who publish a new version
 
 ## License
 

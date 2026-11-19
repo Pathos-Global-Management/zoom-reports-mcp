@@ -4,6 +4,7 @@ __pycache__/
 *.py[cod]
 dist/
 build/
+*.mcpb
 *.egg-info/
 .coverage
 htmlcov/

@@ -89,21 +89,23 @@ Use a Server-to-Server OAuth app on your Zoom account. Do this once, as an admin
 | View meeting reports for a user | `report:read:user:admin` | `list_user_meetings` and `show_rate_summary` |
 
 5. Do not add any scope that can create or change Zoom data. Activate the app.
-6. Copy the Account ID, Client ID, and Client Secret into your secrets manager. They are the three environment variables below.
+6. Copy the Account ID, Client ID, and Client Secret into a secrets manager. They are the three values the desktop extension asks for, and the three environment variables below.
 
 The legacy scope `report:read:admin` also satisfies both report calls, if an older app already has it.
 
 ## Keep the secrets safe
 
-Do not commit the client secret or paste it into a shell profile as plain text. Keep the three values in a secrets manager and inject them as environment variables when the server starts (most secrets managers have a CLI that can run a command with secrets injected).
+Do not commit the client secret or paste it into a shell profile as plain text. Keep the three values in a secrets manager and inject them as environment variables when you start the server from a terminal. Claude Desktop stores the client secret in the operating system keychain when you install the extension.
 
 ## Install
 
-Install [uv](https://docs.astral.sh/uv/) so `uvx` is on your `PATH`. Install this project from `git+https://github.com/Pathos-Global-Management/zoom-reports-mcp.git`.
+### Claude Desktop
 
-### Claude Code
+Download `zoom-reports.mcpb` from [Releases](https://github.com/Pathos-Global-Management/zoom-reports-mcp/releases), double-click it, and enter your Zoom Account ID, Client ID, and Client Secret. You do not need developer mode, a terminal, or a separate Python install. The first launch downloads the Python runtime and dependencies for your Mac or Windows PC. That can take a minute, and it needs a network connection.
 
-Copy-paste form. Replace the three dots with your values; never commit them anywhere:
+### Advanced: Claude Code
+
+Install [uv](https://docs.astral.sh/uv/) so `uvx` is on your `PATH`. Replace the three dots with your values. Do not commit them.
 
 ```bash
 claude mcp add zoom-reports \
@@ -113,11 +115,9 @@ claude mcp add zoom-reports \
   -- uvx --from git+https://github.com/Pathos-Global-Management/zoom-reports-mcp.git zoom-reports-mcp
 ```
 
-That command stores the environment on the MCP server entry in your local Claude config.
+### Advanced: Claude Desktop manual config
 
-### Claude Desktop
-
-Put this in `claude_desktop_config.json`:
+Put this in `claude_desktop_config.json` and replace the placeholders. Restart Claude Desktop after saving. The server speaks MCP on stdio and does not open a port. With no extra arguments, `zoom-reports-mcp` waits for the client.
 
 ```json
 {
@@ -130,18 +130,14 @@ Put this in `claude_desktop_config.json`:
         "zoom-reports-mcp"
       ],
       "env": {
-        "ZOOM_ACCOUNT_ID": "...",
-        "ZOOM_CLIENT_ID": "...",
-        "ZOOM_CLIENT_SECRET": "..."
+        "ZOOM_ACCOUNT_ID": "YOUR_ACCOUNT_ID",
+        "ZOOM_CLIENT_ID": "YOUR_CLIENT_ID",
+        "ZOOM_CLIENT_SECRET": "YOUR_CLIENT_SECRET"
       }
     }
   }
 }
 ```
-
-Restart Claude Desktop after saving. The server process speaks MCP on stdio. It does not open a port.
-
-With no command, `zoom-reports-mcp` is the MCP server. It will look idle. That is the client waiting for Claude.
 
 ## Smoke test
 
@@ -179,7 +175,10 @@ Python 3.11 or newer.
 uv sync
 uv run pytest
 uv run zoom-reports-mcp
+make mcpb
 ```
+
+`make mcpb` validates `manifest.json` and packs `dist/zoom-reports.mcpb`. It needs the [`mcpb`](https://github.com/modelcontextprotocol/mcpb) CLI (`npm install -g @anthropic-ai/mcpb`). The bundle uses the UV runtime: Claude Desktop installs Python and this project's dependencies on the user's machine, including the platform-specific wheels the MCP SDK needs. A copy of those wheels is not inside the file, so one download works on macOS and Windows.
 
 `uv run zoom-reports-mcp` starts the stdio server. `uv run pytest` runs the unit tests and the Gherkin acceptance specs in `tests/acceptance/features/`. HTTP is mocked. Nothing in the test suite calls Zoom.
 

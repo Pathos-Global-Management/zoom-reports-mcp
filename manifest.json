@@ -1,0 +1,82 @@
+{
+  "manifest_version": "0.4",
+  "name": "zoom-reports",
+  "display_name": "Zoom meeting attendance",
+  "version": "0.1.0",
+  "description": "Read-only Zoom reports for sales-meeting attendance and show rate.",
+  "long_description": "Check whether a meeting host joined a Zoom call, for how many minutes, and how often they were in the room with at least one other person. The extension only requests an access token and reads report endpoints. It never creates, updates, or deletes anything in Zoom.",
+  "author": {
+    "name": "zoom-reports-mcp maintainers"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Pathos-Global-Management/zoom-reports-mcp.git"
+  },
+  "icon": "icon.png",
+  "server": {
+    "type": "uv",
+    "entry_point": "src/zoom_reports_mcp/__main__.py",
+    "mcp_config": {
+      "command": "uv",
+      "args": [
+        "run",
+        "--directory",
+        "${__dirname}",
+        "zoom-reports-mcp"
+      ],
+      "env": {
+        "ZOOM_ACCOUNT_ID": "${user_config.zoom_account_id}",
+        "ZOOM_CLIENT_ID": "${user_config.zoom_client_id}",
+        "ZOOM_CLIENT_SECRET": "${user_config.zoom_client_secret}"
+      }
+    }
+  },
+  "tools": [
+    {
+      "name": "get_meeting_participants",
+      "description": "List who joined a past Zoom meeting. Each row is one join segment. Duration from Zoom is seconds."
+    },
+    {
+      "name": "check_attendance",
+      "description": "Check whether the host attended, for how many minutes, and whether another person was in the meeting at the same time."
+    },
+    {
+      "name": "list_user_meetings",
+      "description": "List past meetings for one host between two dates, within Zoom's six-month report window."
+    },
+    {
+      "name": "show_rate_summary",
+      "description": "Count meetings the host attended with at least one other person, and show attendance for each meeting."
+    }
+  ],
+  "keywords": ["zoom", "attendance", "meetings", "read-only"],
+  "license": "Apache-2.0",
+  "compatibility": {
+    "claude_desktop": ">=1.0.0",
+    "platforms": ["darwin", "win32", "linux"],
+    "runtimes": {
+      "python": ">=3.11"
+    }
+  },
+  "user_config": {
+    "zoom_account_id": {
+      "type": "string",
+      "title": "Zoom Account ID",
+      "description": "Account ID from your Server-to-Server OAuth app.",
+      "required": true
+    },
+    "zoom_client_id": {
+      "type": "string",
+      "title": "Zoom Client ID",
+      "description": "Client ID from your Server-to-Server OAuth app.",
+      "required": true
+    },
+    "zoom_client_secret": {
+      "type": "string",
+      "title": "Zoom Client Secret",
+      "description": "Client secret from your Server-to-Server OAuth app. Stored in the operating system keychain.",
+      "required": true,
+      "sensitive": true
+    }
+  }
+}

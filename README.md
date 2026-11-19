@@ -194,3 +194,19 @@ uv run zoom-reports-mcp
 `uv run zoom-reports-mcp` starts the stdio server. `uv run pytest` runs the unit tests and the Gherkin acceptance specs in `tests/acceptance/features/`. HTTP is mocked. Nothing in the test suite calls Zoom.
 
 There are no live credentials in this prototype. Do not point the tests at a real account. Use `--selftest` yourself when you want one real read.
+
+## License
+
+This project is licensed under the Apache License, Version 2.0. It is provided AS IS, with no warranty or liability. See [LICENSE](LICENSE).
+
+## Trademarks
+
+This project is not affiliated with, endorsed, or sponsored by Zoom Video Communications, Inc. Zoom is a trademark of Zoom Video Communications, Inc.
+
+## Your data and responsibilities
+
+The server runs locally and uses the Zoom credentials you supply. You are responsible for complying with Zoom's API and Marketplace terms, and with applicable privacy law such as GDPR, when processing participant data. There is no telemetry. Participant data is not sent anywhere except Zoom's API.
+
+## Read-only
+
+This program never creates, updates, or deletes anything in Zoom. The only requests it sends are an OAuth token request and GET calls to Zoom report endpoints.

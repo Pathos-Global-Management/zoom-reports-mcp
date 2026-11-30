@@ -1,0 +1,49 @@
+# A copy of the org's CodeRabbit gate (Pathos-Global-Management/coderabbit, .github/workflows/gate.yml).
+# This repo is public and can't call a private workflow, so it carries its own copy. Keep it in step.
+name: coderabbit-gate
+on:
+  pull_request:
+  pull_request_review:
+  pull_request_review_comment:
+  issue_comment:   # any PR comment re-runs it, e.g. after a thread is resolved
+jobs:
+  severity:
+    # issue_comment fires for issues too; only a PR's comments run the gate.
+    if: github.event_name != 'issue_comment' || github.event.issue.pull_request
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read
+      statuses: write
+    steps:
+      # ponytail: severity comes from the label in CodeRabbit's comment header ("Major** ·",
+      # "· **Security"), so a change to that header format needs this match changed too.
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number || github.event.issue.number }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          owner=${GITHUB_REPOSITORY%%/*} repo=${GITHUB_REPOSITORY#*/}
+          q='query($o:String!,$r:String!,$n:Int!,$c:String){repository(owner:$o,name:$r){pullRequest(number:$n){
+            headRefOid
+            reviewThreads(first:100,after:$c){pageInfo{hasNextPage endCursor}
+              nodes{isResolved comments(first:1){nodes{author{login} url body}}}}}}}'
+          cursor=""; found=""; sha=""
+          while :; do
+            page=$(gh api graphql -f query="$q" -F o="$owner" -F r="$repo" -F n="$PR" ${cursor:+-F c="$cursor"})
+            sha=$(jq -r '.data.repository.pullRequest.headRefOid' <<<"$page")
+            found+=$(jq -r '.data.repository.pullRequest.reviewThreads.nodes[]
+              | select(.isResolved | not) | .comments.nodes[0] | select((.author.login // "") | test("^coderabbitai"))
+              | (.body | gsub("<!--[\\s\\S]*?-->"; "") | [splits("\n") | select(test(" · | \\| _"))] | first // "") as $h
+              | select($h | test("(Major|Critical)\\*\\* ·|_(🟠 )?Major_|_(🔴 )?Critical_|· \\*\\*Security"))
+              | "\(.url)\n"' <<<"$page")
+            [ "$(jq -r '.data.repository.pullRequest.reviewThreads.pageInfo.hasNextPage' <<<"$page")" = true ] || break
+            cursor=$(jq -r '.data.repository.pullRequest.reviewThreads.pageInfo.endCursor' <<<"$page")
+          done
+          n=$(printf '%s' "$found" | grep -c . || true)
+          if [ "$n" -gt 0 ]; then state=failure desc="$n unresolved CodeRabbit finding(s) worse than Minor"
+          else state=success desc="No unresolved CodeRabbit finding worse than Minor"; fi
+          echo "$desc"; printf '%s' "$found"
+          [ -n "${DRY_RUN:-}" ] || gh api "repos/$GITHUB_REPOSITORY/statuses/$sha" -f state="$state" -f context=coderabbit/gate \
+            -f description="$desc" -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" >/dev/null
+          [ "$state" = success ]

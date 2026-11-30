@@ -33,7 +33,7 @@ jobs:
             page=$(gh api graphql -f query="$q" -F o="$owner" -F r="$repo" -F n="$PR" ${cursor:+-F c="$cursor"})
             sha=$(jq -r '.data.repository.pullRequest.headRefOid' <<<"$page")
             found+=$(jq -r '.data.repository.pullRequest.reviewThreads.nodes[]
-              | select(.isResolved | not) | .comments.nodes[0] | select(.author.login | test("^coderabbitai"))
+              | select(.isResolved | not) | .comments.nodes[0] | select((.author.login // "") | test("^coderabbitai"))
               | (.body | gsub("<!--[\\s\\S]*?-->"; "") | [splits("\n") | select(test(" · | \\| _"))] | first // "") as $h
               | select($h | test("(Major|Critical)\\*\\* ·|_(🟠 )?Major_|_(🔴 )?Critical_|· \\*\\*Security"))
               | "\(.url)\n"' <<<"$page")

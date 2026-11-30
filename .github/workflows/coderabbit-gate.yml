@@ -1,0 +1,43 @@
+# A copy of the org's CodeRabbit gate (Pathos-Global-Management/coderabbit, .github/workflows/gate.yml).
+# This repo is public and can't call a private workflow, so it carries its own copy. Keep it in step.
+name: coderabbit-gate
+on:
+  pull_request:
+  pull_request_review:
+  pull_request_review_comment:
+jobs:
+  severity:
+    name: coderabbit / severity   # the name the org ruleset requires
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read
+    steps:
+      # ponytail: severity is read from the words in CodeRabbit's comment header (first 600
+      # characters), so a change to that header format would let findings through.
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          owner=${GITHUB_REPOSITORY%%/*} repo=${GITHUB_REPOSITORY#*/} pr=$PR
+          q='query($o:String!,$r:String!,$n:Int!,$c:String){repository(owner:$o,name:$r){pullRequest(number:$n){
+            reviewThreads(first:100,after:$c){pageInfo{hasNextPage endCursor}
+              nodes{isResolved path line comments(first:1){nodes{author{login} url body}}}}}}}'
+          cursor=""; found=""
+          while :; do
+            page=$(gh api graphql -f query="$q" -F o="$owner" -F r="$repo" -F n="$pr" ${cursor:+-F c="$cursor"})
+            found+=$(jq -r '.data.repository.pullRequest.reviewThreads.nodes[]
+              | select(.isResolved | not) | .comments.nodes[0] | select(.author.login | test("^coderabbitai"))
+              | (.body[0:600]) as $h
+              | select($h | test("\\b(Major|Critical)\\b|Security"))
+              | "\(.url)\n"' <<<"$page")
+            [ "$(jq -r '.data.repository.pullRequest.reviewThreads.pageInfo.hasNextPage' <<<"$page")" = true ] || break
+            cursor=$(jq -r '.data.repository.pullRequest.reviewThreads.pageInfo.endCursor' <<<"$page")
+          done
+          if [ -n "$found" ]; then
+            echo "Unresolved CodeRabbit findings worse than Minor. Fix each, then resolve the thread or comment '@coderabbitai review':"
+            printf '%s' "$found"
+            exit 1
+          fi
+          echo "No unresolved CodeRabbit finding worse than Minor."
